@@ -1,0 +1,414 @@
+repeat wait() until game:IsLoaded() and game.Players.LocalPlayer
+
+getgenv().Setting = {
+    ["Team"] = "Pirates",
+    ["Melee"] = {
+        ["Enable"] = true,
+        ["Z"] = {["Enable"] = true, ["HoldTime"] = 0.1},
+        ["X"] = {["Enable"] = true, ["HoldTime"] = 0.1},
+        ["C"] = {["Enable"] = true, ["HoldTime"] = 0.1},
+        ["Delay"] = 0.8
+    },
+    ["Sword"] = {["Enable"] = false},
+    ["Gun"] = {["Enable"] = false},
+    ["Fruit"] = {["Enable"] = false},
+    ["Hunt"] = {["Min"] = 0, ["Max"] = 30000000},
+    ["Skip"] = {["SafeZone"] = true},
+    ["SafeHealth"] = {["Health"] = 4700},
+    ["Another"] = {
+        ["V3"] = true,
+        ["V4"] = true,
+        ["AutoServerHop"] = true,
+        ["MaxPlayersInServer"] = 8
+    }
+}
+
+local CFG = getgenv().Setting
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CommF_Remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+CommF_Remote:InvokeServer("SetTeam", CFG["Team"])
+
+local lp = game.Players.LocalPlayer
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+
+-- GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BountyHunterGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = game.CoreGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 320, 0, 220)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -110)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = mainFrame
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 0, 40)
+titleLabel.Position = UDim2.new(0, 0, 0, 0)
+titleLabel.Text = "⚔️ MELEE BOUNTY HUNTER ⚔️"
+titleLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
+titleLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+titleLabel.TextSize = 14
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 10)
+titleCorner.Parent = titleLabel
+
+local serverButton = Instance.new("TextButton")
+serverButton.Size = UDim2.new(0, 140, 0, 35)
+serverButton.Position = UDim2.new(0.5, -150, 0, 55)
+serverButton.Text = "🔄 Hop Server"
+serverButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+serverButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+serverButton.TextSize = 13
+serverButton.Font = Enum.Font.GothamBold
+serverButton.Parent = mainFrame
+
+local btnCorner1 = Instance.new("UICorner")
+btnCorner1.CornerRadius = UDim.new(0, 6)
+btnCorner1.Parent = serverButton
+
+local skipButton = Instance.new("TextButton")
+skipButton.Size = UDim2.new(0, 140, 0, 35)
+skipButton.Position = UDim2.new(0.5, 10, 0, 55)
+skipButton.Text = "⏭️ Skip Player"
+skipButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+skipButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+skipButton.TextSize = 13
+skipButton.Font = Enum.Font.GothamBold
+skipButton.Parent = mainFrame
+
+local btnCorner2 = Instance.new("UICorner")
+btnCorner2.CornerRadius = UDim.new(0, 6)
+btnCorner2.Parent = skipButton
+
+local statusFrame = Instance.new("Frame")
+statusFrame.Size = UDim2.new(0.9, 0, 0, 90)
+statusFrame.Position = UDim2.new(0.05, 0, 0, 105)
+statusFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+statusFrame.BackgroundTransparency = 0.5
+statusFrame.Parent = mainFrame
+
+local statusCorner = Instance.new("UICorner")
+statusCorner.CornerRadius = UDim.new(0, 8)
+statusCorner.Parent = statusFrame
+
+local targetLabel = Instance.new("TextLabel")
+targetLabel.Size = UDim2.new(1, -10, 0, 25)
+targetLabel.Position = UDim2.new(0, 5, 0, 5)
+targetLabel.Text = "🎯 Target: None"
+targetLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+targetLabel.TextSize = 12
+targetLabel.TextXAlignment = Enum.TextXAlignment.Left
+targetLabel.BackgroundTransparency = 1
+targetLabel.Font = Enum.Font.Gotham
+targetLabel.Parent = statusFrame
+
+local bountyLabel = Instance.new("TextLabel")
+bountyLabel.Size = UDim2.new(1, -10, 0, 25)
+bountyLabel.Position = UDim2.new(0, 5, 0, 28)
+bountyLabel.Text = "💰 Bounty: 0"
+bountyLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+bountyLabel.TextSize = 12
+bountyLabel.TextXAlignment = Enum.TextXAlignment.Left
+bountyLabel.BackgroundTransparency = 1
+bountyLabel.Font = Enum.Font.Gotham
+bountyLabel.Parent = statusFrame
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -10, 0, 25)
+statusLabel.Position = UDim2.new(0, 5, 0, 51)
+statusLabel.Text = "⚔️ Status: Searching..."
+statusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+statusLabel.TextSize = 12
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.BackgroundTransparency = 1
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.Parent = statusFrame
+
+local weaponLabel = Instance.new("TextLabel")
+weaponLabel.Size = UDim2.new(1, -10, 0, 25)
+weaponLabel.Position = UDim2.new(0, 5, 0, 74)
+weaponLabel.Text = "🥋 Weapon: Melee Only"
+weaponLabel.TextColor3 = Color3.fromRGB(255, 150, 50)
+weaponLabel.TextSize = 12
+weaponLabel.TextXAlignment = Enum.TextXAlignment.Left
+weaponLabel.BackgroundTransparency = 1
+weaponLabel.Font = Enum.Font.Gotham
+weaponLabel.Parent = statusFrame
+
+-- Cập nhật UI
+spawn(function()
+    while task.wait(1) do
+        pcall(function()
+            local plr = game.Players.LocalPlayer
+            if plr and plr:FindFirstChild("leaderstats") then
+                local bounty = plr.leaderstats["Bounty/Honor"] and plr.leaderstats["Bounty/Honor"].Value or 0
+                if bounty >= 1000000 then
+                    bountyLabel.Text = "💰 Bounty: " .. string.format("%.1f", bounty/1000000) .. "M"
+                else
+                    bountyLabel.Text = "💰 Bounty: " .. tostring(bounty)
+                end
+            end
+            
+            if getgenv().targ and getgenv().targ.Name then
+                targetLabel.Text = "🎯 Target: " .. getgenv().targ.Name
+                statusLabel.Text = "⚔️ Status: ATTACKING!"
+                statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+            else
+                targetLabel.Text = "🎯 Target: Searching..."
+                statusLabel.Text = "⚔️ Status: Searching"
+                statusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+            end
+        end)
+    end
+end)
+
+-- Hàm chính
+function down(use, waitTime)
+    pcall(function()
+        if lp.Character then
+            game:GetService("VirtualInputManager"):SendKeyEvent(true, use, false, lp.Character.HumanoidRootPart)
+            task.wait(waitTime or 0.1)
+            game:GetService("VirtualInputManager"):SendKeyEvent(false, use, false, lp.Character.HumanoidRootPart)
+        end
+    end)
+end
+
+function to(Pos)
+    pcall(function()
+        if lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") then
+            lp.Character.HumanoidRootPart.CFrame = Pos
+        end
+    end)
+end
+
+function buso()
+    if lp.Character and not lp.Character:FindFirstChild("HasBuso") then
+        game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Buso")
+    end
+end
+
+-- Trang bị võ - ĐÃ THÊM HUYẾT QUỶ THUẬT
+function EquipMelee()
+    pcall(function()
+        -- Danh sách võ theo thứ tự ưu tiên (mạnh nhất lên đầu)
+        local meleeTools = {
+            "Godhuman",        -- 1. Thần Nhân (mạnh nhất)
+            "Sanguine Art",    -- 2. HUYẾT QUỶ THUẬT (hút máu)
+            "Electric Claw",   -- 3. Điện Trảo
+            "Dragon Talon",    -- 4. Long Trảo
+            "Superhuman",      -- 5. Siêu Nhân
+            "Death Step",      -- 6. Bước Tử Thần
+            "Sharkman Karate", -- 7. Võ Cá Mập
+            "Dragon Breath",   -- 8. Hơi Thở Rồng
+            "Electro",         -- 9. Điện
+            "Black Leg",       -- 10. Chân Đen
+            "Combat",          -- 11. Chiến Đấu
+            "Melee"            -- 12. Võ Cơ Bản
+        }
+        
+        for _, toolName in pairs(meleeTools) do
+            if lp.Backpack:FindFirstChild(toolName) then
+                lp.Backpack:FindFirstChild(toolName).Parent = lp.Character
+                weaponLabel.Text = "🥋 Weapon: " .. toolName
+                print("✅ Đã trang bị: " .. toolName)
+                return true
+            end
+        end
+        
+        -- Kiểm tra trong người nếu đang có sẵn
+        for _, tool in pairs(lp.Character:GetChildren()) do
+            if tool:IsA("Tool") and (tool.ToolTip == "Melee" or tool.Name == "Melee") then
+                weaponLabel.Text = "🥋 Weapon: " .. tool.Name
+                print("✅ Đang dùng: " .. tool.Name)
+                return true
+            end
+        end
+        
+        print("⚠️ Không tìm thấy võ nào!")
+        weaponLabel.Text = "🥋 Weapon: NOT FOUND!"
+        return false
+    end)
+end
+
+-- Tấn công bằng võ
+function MeleeAttack()
+    pcall(function()
+        for _, v in pairs(lp.Character:GetChildren()) do
+            if v:IsA("Tool") and (v.ToolTip == "Melee" or v.Name == "Melee" or
+               v.Name == "Godhuman" or v.Name == "Sanguine Art" or v.Name == "Electric Claw" or
+               v.Name == "Superhuman" or v.Name == "Death Step" or v.Name == "Sharkman Karate") then
+                
+                local skills = game.Players.LocalPlayer.PlayerGui.Main.Skills
+                if skills and skills:FindFirstChild(v.Name) then
+                    local skillFrame = skills[v.Name]
+                    
+                    -- Ưu tiên skill C -> X -> Z
+                    if CFG.Melee.C.Enable and skillFrame:FindFirstChild("C") and 
+                       skillFrame.C.Cooldown.AbsoluteSize.X <= 0 then
+                        down("C", CFG.Melee.C.HoldTime)
+                        task.wait(0.1)
+                    end
+                    
+                    if CFG.Melee.X.Enable and skillFrame:FindFirstChild("X") and 
+                       skillFrame.X.Cooldown.AbsoluteSize.X <= 0 then
+                        down("X", CFG.Melee.X.HoldTime)
+                        task.wait(0.1)
+                    end
+                    
+                    if CFG.Melee.Z.Enable and skillFrame:FindFirstChild("Z") and 
+                       skillFrame.Z.Cooldown.AbsoluteSize.X <= 0 then
+                        down("Z", CFG.Melee.Z.HoldTime)
+                        task.wait(0.1)
+                    end
+                end
+                break
+            end
+        end
+    end)
+end
+
+getgenv().targ = nil
+getgenv().checked = {}
+
+function SkipPlayer()
+    if getgenv().targ then
+        table.insert(getgenv().checked, getgenv().targ)
+    end
+    getgenv().targ = nil
+    target()
+end
+
+function hasValue(arr, val)
+    if not arr then return false end
+    for _, v in pairs(arr) do
+        if v == val then return true end
+    end
+    return false
+end
+
+function target()
+    pcall(function()
+        local closest = nil
+        local shortestDist = math.huge
+        
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v ~= lp and v.Team and tostring(v.Team) ~= CFG.Team then
+                if v.Character and v.Character:FindFirstChild("HumanoidRootPart") and v.Character.Humanoid.Health > 0 then
+                    local bounty = v.leaderstats["Bounty/Honor"] and v.leaderstats["Bounty/Honor"].Value or 0
+                    if bounty >= CFG.Hunt.Min and bounty <= CFG.Hunt.Max and not hasValue(getgenv().checked, v) then
+                        local dist = (v.Character.HumanoidRootPart.Position - lp.Character.HumanoidRootPart.Position).Magnitude
+                        if dist < shortestDist then
+                            shortestDist = dist
+                            closest = v
+                        end
+                    end
+                end
+            end
+        end
+        
+        if closest then
+            getgenv().targ = closest
+            print("✅ Tìm thấy mục tiêu: " .. closest.Name)
+        else
+            HopServer()
+        end
+    end)
+end
+
+function HopServer()
+    statusLabel.Text = "⚔️ Status: Hopping server..."
+    local servers = {}
+    local success, data = pcall(function()
+        return game:HttpGetAsync("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100")
+    end)
+    
+    if success then
+        local decoded = HttpService:JSONDecode(data)
+        for _, v in pairs(decoded.data) do
+            if v.playing and v.id ~= game.JobId and v.playing <= CFG.Another.MaxPlayersInServer then
+                table.insert(servers, v.id)
+            end
+        end
+    end
+    
+    if #servers > 0 then
+        TeleportService:Teleport(game.PlaceId, servers[math.random(1, #servers)])
+    end
+end
+
+-- Kết nối nút bấm
+serverButton.MouseButton1Click:Connect(function()
+    HopServer()
+end)
+
+skipButton.MouseButton1Click:Connect(function()
+    SkipPlayer()
+end)
+
+-- ========== VÒNG LẶP CHÍNH ==========
+spawn(function()
+    while task.wait(0.15) do
+        pcall(function()
+            if not getgenv().targ or not getgenv().targ.Character then
+                target()
+            end
+            
+            if getgenv().targ and getgenv().targ.Character and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") then
+                -- Trang bị võ
+                EquipMelee()
+                
+                -- Bật Haki
+                buso()
+                
+                local distance = (getgenv().targ.Character.HumanoidRootPart.Position - lp.Character.HumanoidRootPart.Position).Magnitude
+                
+                if distance < 50 then
+                    -- Di chuyển đến gần mục tiêu
+                    to(getgenv().targ.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 5))
+                    
+                    -- Tấn công
+                    MeleeAttack()
+                    
+                    -- Kiểm tra nếu mục tiêu chết
+                    if getgenv().targ.Character.Humanoid.Health <= 0 then
+                        print("💀 Đã hạ gục: " .. getgenv().targ.Name)
+                        task.wait(2)
+                        SkipPlayer()
+                    end
+                else
+                    -- Di chuyển đến gần mục tiêu
+                    to(getgenv().targ.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 5))
+                end
+            end
+        end)
+    end
+end)
+
+-- Bật PvP tự động
+spawn(function()
+    while task.wait(5) do
+        pcall(function()
+            if lp.PlayerGui:FindFirstChild("Main") and lp.PlayerGui.Main:FindFirstChild("PvpDisabled") and
+               lp.PlayerGui.Main.PvpDisabled.Visible == true then
+                game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp")
+                print("⚔️ Đã bật PvP")
+            end
+        end)
+    end
+end)
+
+print("✅ MELEE BOUNTY HUNTER SCRIPT ĐÃ CHẠY!")
+print("🥋 HỖ TRỢ: Godhuman, Sanguine Art (Huyết Quỷ Thuật), Electric Claw, Superhuman, Death Step, Sharkman Karate")
+print("💰 TỰ ĐỘNG SĂN BOUNTY - CHỈ DÙNG VÕ THUẬT")
